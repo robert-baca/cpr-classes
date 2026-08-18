@@ -71,6 +71,10 @@ export async function sendQuizEmail(opts: {
         </p>
         <p style="color:#666;font-size:13px">Or copy this link: ${link}</p>
         <p style="color:#666;font-size:13px">This link is personal to you and can only be used once.</p>
+        <p style="background:#f9fafb;border:1px solid #eee;border-radius:6px;padding:12px 16px;color:#444;font-size:13px">
+          <strong>Note:</strong> right after you pass, you'll be taken straight to a short course
+          evaluation to finish up — no second email needed. Please complete both in one sitting.
+        </p>
         <hr style="border:none;border-top:1px solid #eee;margin:24px 0"/>
         <p style="color:#999;font-size:12px">Baylor Grapevine EMS · cpr.baylorgrapevineems.com</p>
       </div>

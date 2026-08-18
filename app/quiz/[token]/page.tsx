@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 
 type QuestionOption = { A: string; B: string; C: string; D: string };
 
@@ -21,20 +21,23 @@ type QuizData = {
   alreadySubmitted: boolean;
   score: number | null;
   passed: boolean | null;
+  evalToken: string | null;
 };
 
-type Result = { score: number; passed: boolean; total: number };
+type Result = { score: number; passed: boolean; total: number; evalToken: string | null };
 
 const LETTERS = ["A", "B", "C", "D"] as const;
 
 export default function QuizPage() {
   const { token } = useParams<{ token: string }>();
+  const router = useRouter();
   const [data, setData] = useState<QuizData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const [redirectIn, setRedirectIn] = useState<number | null>(null);
 
   const loadQuiz = () => {
     setLoading(true);
@@ -44,7 +47,7 @@ export default function QuizPage() {
         if (d.error) { setError(d.error); return; }
         setData(d);
         if (d.alreadySubmitted && d.score !== null && d.passed !== null) {
-          setResult({ score: d.score, passed: d.passed, total: 25 });
+          setResult({ score: d.score, passed: d.passed, total: 25, evalToken: d.evalToken });
         }
       })
       .catch(() => setError("Failed to load exam. Please refresh the page."))
@@ -52,6 +55,16 @@ export default function QuizPage() {
   };
 
   useEffect(() => { loadQuiz(); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (redirectIn === null) return;
+    if (redirectIn <= 0) {
+      router.push(`/eval/${result?.evalToken}`);
+      return;
+    }
+    const t = setTimeout(() => setRedirectIn((n) => (n ?? 1) - 1), 1000);
+    return () => clearTimeout(t);
+  }, [redirectIn, result, router]);
 
   const answered = Object.keys(answers).length;
   const total = data?.questions.length ?? 25;
@@ -75,6 +88,7 @@ export default function QuizPage() {
       if (!res.ok) { alert(d.error ?? "Submission failed. Please try again."); return; }
       setResult(d);
       window.scrollTo({ top: 0, behavior: "smooth" });
+      if (d.passed && d.evalToken) setRedirectIn(6);
     } catch {
       alert("Network error. Please check your connection and try again.");
     } finally {
@@ -177,8 +191,23 @@ export default function QuizPage() {
                 Retake Exam
               </button>
             )}
-            {result.passed && (
-              <p style={{ fontSize: 12, color: "#555", marginTop: 4 }}>Your instructor has been notified. No further action needed.</p>
+            {result.passed && result.evalToken && (
+              <div style={{ marginTop: 4 }}>
+                <p style={{ fontSize: 13, color: "#166534", marginBottom: 14 }}>
+                  One last step — please complete your course evaluation to finish up.
+                  {redirectIn !== null && redirectIn > 0 && ` Taking you there in ${redirectIn}…`}
+                </p>
+                <a
+                  href={`/eval/${result.evalToken}`}
+                  style={{
+                    background: "#15803d", color: "#fff", textDecoration: "none",
+                    padding: "10px 28px", borderRadius: 6, fontWeight: 700,
+                    fontSize: 14, display: "inline-block",
+                  }}
+                >
+                  Continue to Evaluation →
+                </a>
+              </div>
             )}
           </div>
         )}

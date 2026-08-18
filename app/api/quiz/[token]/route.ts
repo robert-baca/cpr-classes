@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { EXAMS } from "@/lib/exam";
-import { sendEvalEmail } from "@/lib/email";
 import { randomBytes } from "crypto";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +16,7 @@ export async function GET(
     const sql = getDb();
 
     const rows = await sql`
-      SELECT r.id, r.first_name, r.last_name, r.quiz_version,
+      SELECT r.id, r.first_name, r.last_name, r.quiz_version, r.eval_token,
              c.title, c.class_date,
              qr.id AS result_id, qr.score, qr.passed
       FROM registrations r
@@ -49,6 +48,7 @@ export async function GET(
       alreadySubmitted: row.result_id != null,
       score: row.score != null ? Number(row.score) : null,
       passed: row.passed != null ? Boolean(row.passed) : null,
+      evalToken: row.passed === true ? (row.eval_token as string | null) : null,
     });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
@@ -64,8 +64,7 @@ export async function POST(
   const sql = getDb();
 
   const rows = await sql`
-    SELECT r.id, r.first_name, r.email, r.quiz_version,
-           r.eval_token, r.eval_sent_at,
+    SELECT r.id, r.first_name, r.email, r.quiz_version, r.eval_token,
            c.title, c.class_date,
            qr.id AS result_id, qr.passed AS prev_passed
     FROM registrations r
@@ -105,34 +104,15 @@ export async function POST(
     VALUES (${Number(regId)}, ${version}, ${JSON.stringify(answers)}, ${correct}, ${passed})
   `;
 
-  // Auto-send eval email when student passes for the first time
-  if (passed && !rows[0].eval_sent_at) {
-    try {
-      let evalToken = rows[0].eval_token as string | null;
-      if (!evalToken) {
-        evalToken = randomBytes(24).toString("hex");
-        await sql`UPDATE registrations SET eval_token = ${evalToken} WHERE id = ${Number(regId)}`;
-      }
-      await sql`UPDATE registrations SET eval_sent_at = NOW() WHERE id = ${Number(regId)}`;
-
-      const baseUrl = req.headers.get("origin") ?? "https://cpr.baylorgrapevineems.com";
-      const classDate = new Date(rows[0].class_date).toLocaleDateString("en-US", {
-        month: "long", day: "numeric", year: "numeric",
-      });
-      await sendEvalEmail({
-        to:         String(rows[0].email),
-        firstName:  String(rows[0].first_name),
-        classTitle: String(rows[0].title),
-        classDate,
-        token:      evalToken,
-        baseUrl,
-      });
-    } catch {
-      // Don't fail the submission if email errors
-    }
+  // On first pass, make sure an eval token exists so the student can be
+  // taken straight into the evaluation without a second email.
+  let evalToken = rows[0].eval_token as string | null;
+  if (passed && !evalToken) {
+    evalToken = randomBytes(24).toString("hex");
+    await sql`UPDATE registrations SET eval_token = ${evalToken} WHERE id = ${Number(regId)}`;
   }
 
-  return NextResponse.json({ score: correct, passed, total: 25 });
+  return NextResponse.json({ score: correct, passed, total: 25, evalToken: passed ? evalToken : null });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
   }
