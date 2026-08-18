@@ -140,6 +140,31 @@ export default function AdminClassDetailPage() {
     }
   };
 
+  // Download forms for a single student
+  const [downloadingStudent, setDownloadingStudent] = useState<number | null>(null);
+  const downloadStudentForms = async (reg: Registration) => {
+    setDownloadingStudent(reg.id);
+    try {
+      const res = await fetch(`/api/admin/registrations/${reg.id}/forms`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        alert(`Failed to generate forms: ${body?.error ?? res.statusText}`);
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${reg.first_name}_${reg.last_name}-Forms.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      alert(`Error: ${String(e)}`);
+    } finally {
+      setDownloadingStudent(null);
+    }
+  };
+
   const load = () => {
     fetch(`/api/admin/classes/${id}`)
       .then((r) => r.json())
@@ -467,6 +492,15 @@ export default function AdminClassDetailPage() {
                           <Mail className="w-3 h-3 text-emerald-500" />
                         </span>
                       )}
+                    </button>
+                    <button
+                      onClick={() => downloadStudentForms(reg)}
+                      disabled={downloadingStudent === reg.id}
+                      className="flex items-center gap-1 text-xs text-gray-400 hover:text-gray-600 bg-gray-100 hover:bg-gray-200 disabled:opacity-50 px-2 py-1 rounded transition-colors"
+                      title="Download this student's forms"
+                    >
+                      <Download className="w-3 h-3" />
+                      {downloadingStudent === reg.id ? "…" : "Download"}
                     </button>
                     <button
                       onClick={() => setExpanded(expanded === reg.id ? null : reg.id)}
