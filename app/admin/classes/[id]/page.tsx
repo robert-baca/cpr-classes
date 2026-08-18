@@ -472,7 +472,7 @@ export default function AdminClassDetailPage() {
                       onClick={() => setExpanded(expanded === reg.id ? null : reg.id)}
                       className="text-xs text-gray-400 hover:text-gray-600 bg-gray-100 hover:bg-gray-200 px-2 py-1 rounded transition-colors"
                     >
-                      Card info
+                      Edit
                     </button>
                     <button
                       onClick={() => removeStudent(reg.id)}
@@ -487,7 +487,60 @@ export default function AdminClassDetailPage() {
                 {/* Expanded card info */}
                 {expanded === reg.id && (
                   <div className="px-5 pb-4 bg-gray-50 border-t border-gray-100">
-                    <p className="text-xs font-semibold text-gray-600 mt-3 mb-2">AHA Card Information</p>
+                    <p className="text-xs font-semibold text-gray-600 mt-3 mb-2">Contact Info</p>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                      <div>
+                        <label className="text-xs text-gray-400">First Name</label>
+                        <input
+                          value={cardEdits[reg.id]?.first_name ?? reg.first_name ?? ""}
+                          onChange={(e) => setCardEdits((p) => ({ ...p, [reg.id]: { ...p[reg.id], first_name: e.target.value } }))}
+                          className={miniInput + " mt-1"}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-gray-400">Last Name</label>
+                        <input
+                          value={cardEdits[reg.id]?.last_name ?? reg.last_name ?? ""}
+                          onChange={(e) => setCardEdits((p) => ({ ...p, [reg.id]: { ...p[reg.id], last_name: e.target.value } }))}
+                          className={miniInput + " mt-1"}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-gray-400">Email</label>
+                        <input
+                          type="email"
+                          value={cardEdits[reg.id]?.email ?? reg.email ?? ""}
+                          onChange={(e) => setCardEdits((p) => ({ ...p, [reg.id]: { ...p[reg.id], email: e.target.value } }))}
+                          className={miniInput + " mt-1"}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-gray-400">Phone</label>
+                        <input
+                          type="tel"
+                          value={cardEdits[reg.id]?.phone ?? reg.phone ?? ""}
+                          onChange={(e) => setCardEdits((p) => ({ ...p, [reg.id]: { ...p[reg.id], phone: e.target.value } }))}
+                          className={miniInput + " mt-1"}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-gray-400">Address</label>
+                        <input
+                          value={cardEdits[reg.id]?.address ?? reg.address ?? ""}
+                          onChange={(e) => setCardEdits((p) => ({ ...p, [reg.id]: { ...p[reg.id], address: e.target.value } }))}
+                          className={miniInput + " mt-1"}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-gray-400">Organization</label>
+                        <input
+                          value={cardEdits[reg.id]?.organization ?? reg.organization ?? ""}
+                          onChange={(e) => setCardEdits((p) => ({ ...p, [reg.id]: { ...p[reg.id], organization: e.target.value } }))}
+                          className={miniInput + " mt-1"}
+                        />
+                      </div>
+                    </div>
+                    <p className="text-xs font-semibold text-gray-600 mt-4 mb-2">AHA Card Information</p>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                       <div>
                         <label className="text-xs text-gray-400">Card Number</label>
@@ -531,7 +584,7 @@ export default function AdminClassDetailPage() {
                       disabled={savingCard === reg.id}
                       className="mt-3 text-sm bg-red-600 hover:bg-red-700 text-white px-4 py-1.5 rounded-lg transition-colors"
                     >
-                      {savingCard === reg.id ? "Saving…" : "Save Card Info"}
+                      {savingCard === reg.id ? "Saving…" : "Save Changes"}
                     </button>
                   </div>
                 )}

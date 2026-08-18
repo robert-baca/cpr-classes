@@ -25,6 +25,12 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     const card_issued_at = "card_issued_at" in body ? (body.card_issued_at || null) : current.card_issued_at;
     const card_expires_at = "card_expires_at" in body ? (body.card_expires_at || null) : current.card_expires_at;
     const notes = "notes" in body ? (body.notes || null) : current.notes;
+    const first_name = "first_name" in body ? (body.first_name || current.first_name) : current.first_name;
+    const last_name = "last_name" in body ? (body.last_name || current.last_name) : current.last_name;
+    const email = "email" in body ? (body.email || current.email) : current.email;
+    const phone = "phone" in body ? (body.phone || null) : current.phone;
+    const address = "address" in body ? (body.address || null) : current.address;
+    const organization = "organization" in body ? (body.organization || null) : current.organization;
 
     await sql`
       UPDATE registrations SET
@@ -33,7 +39,13 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
         card_number = ${card_number},
         card_issued_at = ${card_issued_at},
         card_expires_at = ${card_expires_at},
-        notes = ${notes}
+        notes = ${notes},
+        first_name = ${first_name},
+        last_name = ${last_name},
+        email = ${email},
+        phone = ${phone},
+        address = ${address},
+        organization = ${organization}
       WHERE id = ${regId}
     `;
 
